@@ -6,8 +6,19 @@ Aplikasi ini dibangun ulang menggunakan Node.js & Electron dengan **installer `.
 
 ---
 
+## Download Aplikasi (Windows x64)
+
+[![Download Installer (.exe)](https://img.shields.io/badge/Download_Installer-AutoBiometrik--Setup--1.0.0.exe-faae2b?style=for-the-badge&logo=windows&logoColor=18181b)](https://drive.google.com/file/d/1XDGErz82u2h9zH2yG5uXlqx3ldO3AGqo/view?usp=sharing)
+[![Download Portable (.exe)](https://img.shields.io/badge/Download_Portable-AutoBiometrik--Portable--1.0.0.exe-2dd4bf?style=for-the-badge&logo=windows&logoColor=18181b)](https://drive.google.com/file/d/1SrRGXS4MdfLaYUZUMvwWOumTZ0ZT_GnS/view?usp=sharing)
+
+- **Installer (`.exe`)**: Cocok untuk komputer loket/APM — otomatis membuat shortcut Desktop & Start Menu ([Unduh di sini](https://drive.google.com/file/d/1XDGErz82u2h9zH2yG5uXlqx3ldO3AGqo/view?usp=sharing)).
+- **Portable (`.exe`)**: Langsung klik dan jalankan tanpa proses instalasi ([Unduh di sini](https://drive.google.com/file/d/1SrRGXS4MdfLaYUZUMvwWOumTZ0ZT_GnS/view?usp=sharing)).
+
+---
+
 ## Daftar Isi
 
+- [Download Aplikasi (Windows x64)](#download-aplikasi-windows-x64)
 - [Fitur Utama](#fitur-utama)
 - [Persyaratan Sistem](#persyaratan-sistem)
 - [Cara Instalasi & Penggunaan](#cara-instalasi--penggunaan)
@@ -57,7 +68,7 @@ Aplikasi ini dibangun ulang menggunakan Node.js & Electron dengan **installer `.
 
 ### 1. Instalasi untuk Pengguna Akhir (Komputer Loket / APM)
 
-1. Jalankan file **`AutoBiometrik-Setup-1.0.0.exe`** (atau gunakan **`AutoBiometrik-Portable-1.0.0.exe`** tanpa instalasi).
+1. Unduh dan jalankan file [**`AutoBiometrik-Setup-1.0.0.exe`**](https://drive.google.com/file/d/1XDGErz82u2h9zH2yG5uXlqx3ldO3AGqo/view?usp=sharing) (atau gunakan versi portable [**`AutoBiometrik-Portable-1.0.0.exe`**](https://drive.google.com/file/d/1SrRGXS4MdfLaYUZUMvwWOumTZ0ZT_GnS/view?usp=sharing) tanpa instalasi).
 2. Ikuti langkah instalasi hingga selesai, lalu buka **AutoBiometrik** dari Desktop / Start Menu.
 3. Buka tab **Pengaturan**:
    - Klik **Browse...** pada **Path Frista** dan arahkan ke `frista.exe`.
