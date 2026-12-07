@@ -32,17 +32,7 @@ Aplikasi ini dibangun ulang menggunakan Node.js & Electron dengan **installer `.
 - [Lisensi](#lisensi)
 
 
----
 
-## Download Aplikasi (Windows x64)
-
-[![Download Installer (.exe)](https://img.shields.io/badge/Download_Installer-AutoBiometrik--Setup--1.0.0.exe-faae2b?style=for-the-badge&logo=windows&logoColor=18181b)](https://drive.google.com/file/d/1XDGErz82u2h9zH2yG5uXlqx3ldO3AGqo/view?usp=sharing)
-[![Download Portable (.exe)](https://img.shields.io/badge/Download_Portable-AutoBiometrik--Portable--1.0.0.exe-2dd4bf?style=for-the-badge&logo=windows&logoColor=18181b)](https://drive.google.com/file/d/1SrRGXS4MdfLaYUZUMvwWOumTZ0ZT_GnS/view?usp=sharing)
-
-- **Installer (`.exe`)**: Cocok untuk komputer loket/APM — otomatis membuat shortcut Desktop & Start Menu ([Unduh di sini](https://drive.google.com/file/d/1XDGErz82u2h9zH2yG5uXlqx3ldO3AGqo/view?usp=sharing)).
-- **Portable (`.exe`)**: Langsung klik dan jalankan tanpa proses instalasi ([Unduh di sini](https://drive.google.com/file/d/1SrRGXS4MdfLaYUZUMvwWOumTZ0ZT_GnS/view?usp=sharing)).
-
----
 
 ## Fitur Utama
 
