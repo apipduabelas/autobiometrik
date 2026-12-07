@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
   <title>AutoBiometrik Desktop</title>
+  <link rel="stylesheet" href="../../assets/fontawesome/css/fontawesome.min.css" />
+  <link rel="stylesheet" href="../../assets/fontawesome/css/solid.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-icon">AB</div>
+        <div class="brand-icon"><i class="fa-solid fa-fingerprint"></i></div>
         <div>
           <h1>AutoBiometrik</h1>
           <span class="subtitle">BPJS Frista &amp; Fingerprint</span>
@@ -19,9 +21,15 @@
       </div>
 
       <nav class="nav">
-        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
-        <button class="nav-btn" data-tab="settings">Pengaturan</button>
-        <button class="nav-btn" data-tab="logs">Log Aktivitas</button>
+        <button class="nav-btn active" data-tab="dashboard">
+          <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <i class="fa-solid fa-sliders"></i><span>Pengaturan</span>
+        </button>
+        <button class="nav-btn" data-tab="logs">
+          <i class="fa-solid fa-terminal"></i><span>Log Aktivitas</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -43,43 +51,67 @@
             <p class="muted">Pantau layanan API lokal dan uji coba otomatisasi biometrik.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="btnRefreshStatus">Refresh</button>
-            <button class="btn btn-primary" id="btnRestartServer">Restart API</button>
+            <button class="btn btn-secondary" id="btnRefreshStatus">
+              <i class="fa-solid fa-rotate"></i><span>Refresh</span>
+            </button>
+            <button class="btn btn-primary" id="btnRestartServer">
+              <i class="fa-solid fa-power-off"></i><span>Restart API</span>
+            </button>
           </div>
         </div>
 
         <div class="cards-grid">
           <div class="card">
-            <div class="card-label">Status API Server</div>
+            <div class="card-label"><i class="fa-solid fa-server"></i> Status API Server</div>
             <div class="card-value" id="dashServerState">-</div>
             <div class="card-sub" id="dashServerUrl">http://127.0.0.1:5000</div>
           </div>
           <div class="card">
-            <div class="card-label">Frista (Face Recognition)</div>
+            <div class="card-label"><i class="fa-solid fa-face-smile"></i> Frista (Face Recognition)</div>
             <div class="card-value" id="dashFristaState">-</div>
             <div class="card-sub" id="dashFristaPathCheck">-</div>
           </div>
           <div class="card">
-            <div class="card-label">Fingerprint (Sidik Jari)</div>
+            <div class="card-label"><i class="fa-solid fa-fingerprint"></i> Fingerprint (Sidik Jari)</div>
             <div class="card-value" id="dashFingerState">-</div>
             <div class="card-sub" id="dashFingerPathCheck">-</div>
           </div>
         </div>
 
         <div class="card panel">
-          <h3>Uji Coba Cepat (Quick Test)</h3>
+          <h3><i class="fa-solid fa-bolt"></i> Uji Coba Cepat (Quick Test)</h3>
           <p class="muted small">Masukkan nomor kartu BPJS (NOKA) untuk menguji makro secara langsung.</p>
-          <div class="test-row">
-            <input type="text" id="testNoka" placeholder="Contoh: 0001234567890" />
-            <button class="btn btn-primary" id="btnTestFrista">Jalankan Frista</button>
-            <button class="btn btn-primary" id="btnTestFinger">Jalankan Fingerprint</button>
-            <button class="btn btn-danger-outline" id="btnStopFrista">Stop Frista</button>
-            <button class="btn btn-danger-outline" id="btnStopFinger">Stop Finger</button>
+
+          <div class="quick-test-stack">
+            <div class="noka-input-wrap">
+              <i class="fa-solid fa-id-card noka-icon"></i>
+              <input type="text" id="testNoka" placeholder="Masukkan Nomor Kartu BPJS (Contoh: 0001234567890)" />
+            </div>
+
+            <div class="quick-test-actions">
+              <div class="action-pair">
+                <button class="btn btn-primary" id="btnTestFrista">
+                  <i class="fa-solid fa-play"></i><span>Jalankan Frista</span>
+                </button>
+                <button class="btn btn-danger-outline" id="btnStopFrista">
+                  <i class="fa-solid fa-stop"></i><span>Stop Frista</span>
+                </button>
+              </div>
+
+              <div class="action-pair">
+                <button class="btn btn-secondary" id="btnTestFinger">
+                  <i class="fa-solid fa-fingerprint"></i><span>Jalankan Fingerprint</span>
+                </button>
+                <button class="btn btn-danger-outline" id="btnStopFinger">
+                  <i class="fa-solid fa-stop"></i><span>Stop Fingerprint</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="card panel">
-          <h3>Daftar Endpoint API Integrasi SIMRS / APM</h3>
+          <h3><i class="fa-solid fa-plug"></i> Daftar Endpoint API Integrasi SIMRS / APM</h3>
           <div class="endpoint-list" id="endpointList"></div>
         </div>
       </section>
@@ -92,31 +124,37 @@
             <p class="muted">Konfigurasi path aplikasi BPJS, akun login, port API, dan timing makro.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="btnOpenConfigDir">Buka Folder Config</button>
+            <button class="btn btn-secondary" id="btnOpenConfigDir">
+              <i class="fa-solid fa-folder-open"></i><span>Buka Folder Config</span>
+            </button>
           </div>
         </div>
 
         <form id="settingsForm" class="settings-form">
           <div class="card panel">
-            <h3>Path Aplikasi Biometrik</h3>
+            <h3><i class="fa-solid fa-folder-tree"></i> Path Aplikasi Biometrik</h3>
             <div class="form-group">
               <label for="cfgPathFrista">Path Frista (<code>frista.exe</code>) <span class="badge" id="badgeFristaExists"></span></label>
               <div class="input-row">
                 <input type="text" id="cfgPathFrista" placeholder="C:\frista\frista.exe" />
-                <button type="button" class="btn btn-secondary" id="btnBrowseFrista">Browse...</button>
+                <button type="button" class="btn btn-secondary" id="btnBrowseFrista">
+                  <i class="fa-solid fa-folder-open"></i><span>Browse</span>
+                </button>
               </div>
             </div>
             <div class="form-group">
               <label for="cfgPathFinger">Path Fingerprint (<code>After.exe</code>) <span class="badge" id="badgeFingerExists"></span></label>
               <div class="input-row">
                 <input type="text" id="cfgPathFinger" placeholder="C:\Program Files (x86)\BPJS Kesehatan\Aplikasi Sidik Jari BPJS Kesehatan\After.exe" />
-                <button type="button" class="btn btn-secondary" id="btnBrowseFinger">Browse...</button>
+                <button type="button" class="btn btn-secondary" id="btnBrowseFinger">
+                  <i class="fa-solid fa-folder-open"></i><span>Browse</span>
+                </button>
               </div>
             </div>
           </div>
 
           <div class="card panel">
-            <h3>Kredensial Login BPJS</h3>
+            <h3><i class="fa-solid fa-key"></i> Kredensial Login BPJS</h3>
             <div class="two-col">
               <div class="form-group">
                 <label for="cfgUsername">Username</label>
@@ -126,14 +164,16 @@
                 <label for="cfgPassword">Password</label>
                 <div class="input-row">
                   <input type="password" id="cfgPassword" autocomplete="off" />
-                  <button type="button" class="btn btn-secondary" id="btnTogglePassword">Lihat</button>
+                  <button type="button" class="btn btn-secondary" id="btnTogglePassword">
+                    <i class="fa-solid fa-eye"></i><span>Lihat</span>
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="card panel">
-            <h3>Server API &amp; Perilaku Aplikasi</h3>
+            <h3><i class="fa-solid fa-gears"></i> Server API &amp; Perilaku Aplikasi</h3>
             <div class="two-col">
               <div class="form-group">
                 <label for="cfgHost">Host Bind</label>
@@ -165,7 +205,7 @@
           </div>
 
           <div class="card panel">
-            <h3>Pengaturan Timing / Delay Makro (milidetik)</h3>
+            <h3><i class="fa-solid fa-stopwatch"></i> Pengaturan Timing / Delay Makro (milidetik)</h3>
             <div class="three-col">
               <div class="form-group">
                 <label for="cfgFristaLaunchMs">Tunggu Buka Frista (ms)</label>
@@ -196,7 +236,9 @@
 
           <div class="form-actions">
             <span class="muted small" id="configPathLabel"></span>
-            <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="fa-solid fa-floppy-disk"></i><span>Simpan Pengaturan</span>
+            </button>
           </div>
         </form>
       </section>
@@ -209,8 +251,12 @@
             <p class="muted">Pantau permintaan API dan proses eksekusi makro secara real-time.</p>
           </div>
           <div class="header-actions">
-            <button class="btn btn-secondary" id="btnCopyLogs">Salin Log</button>
-            <button class="btn btn-danger-outline" id="btnClearLogs">Bersihkan</button>
+            <button class="btn btn-secondary" id="btnCopyLogs">
+              <i class="fa-solid fa-copy"></i><span>Salin Log</span>
+            </button>
+            <button class="btn btn-danger-outline" id="btnClearLogs">
+              <i class="fa-solid fa-trash"></i><span>Bersihkan</span>
+            </button>
           </div>
         </div>
 

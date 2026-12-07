@@ -162,6 +162,9 @@ textarea {
 }
 
 .nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   background: var(--surface-input);
   border: 2px solid var(--border);
   box-shadow: var(--shadow-sm);
@@ -173,6 +176,11 @@ textarea {
   font-size: 13.5px;
   font-weight: 700;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.nav-btn i {
+  width: 16px;
+  text-align: center;
 }
 
 .nav-btn:hover {
@@ -344,16 +352,46 @@ textarea {
   word-break: break-all;
 }
 
-.test-row {
+.quick-test-stack {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 12px;
-  flex-wrap: wrap;
 }
 
-.test-row input {
-  flex: 1;
-  min-width: 180px;
+.noka-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.noka-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.noka-input-wrap input {
+  padding-left: 38px;
+}
+
+.quick-test-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.action-pair {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 8px;
+}
+
+.action-pair .btn {
+  width: 100%;
+  justify-content: center;
 }
 
 /* ENDPOINT LIST */
@@ -493,12 +531,16 @@ input:focus {
 
 /* BUTTONS (Saweria chunky style) */
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: 2px solid var(--border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
-  padding: 9px 16px;
-  font-size: 13.5px;
-  font-weight: 800;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   color: var(--ink);

@@ -54,7 +54,7 @@ function renderEndpoints(host, port) {
 
     const copyBtn = document.createElement('button');
     copyBtn.className = 'btn btn-secondary btn-sm';
-    copyBtn.textContent = 'Salin';
+    copyBtn.innerHTML = '<i class="fa-solid fa-copy"></i><span>Salin</span>';
     copyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(item.url);
       showToast('URL disalin ke clipboard', 'success');
@@ -234,9 +234,12 @@ function bindEvents() {
 
   document.getElementById('btnTogglePassword').addEventListener('click', (e) => {
     const input = document.getElementById('cfgPassword');
+    const btn = e.currentTarget;
     const isPass = input.type === 'password';
     input.type = isPass ? 'text' : 'password';
-    e.target.textContent = isPass ? 'Sembunyi' : 'Lihat';
+    btn.innerHTML = isPass
+      ? '<i class="fa-solid fa-eye-slash"></i><span>Sembunyi</span>'
+      : '<i class="fa-solid fa-eye"></i><span>Lihat</span>';
   });
 
   document.getElementById('btnOpenConfigDir').addEventListener('click', () => {
