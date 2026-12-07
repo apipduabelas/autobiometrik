@@ -1,7 +1,14 @@
 const processManager = require('./processManager');
 const { runWinMacro } = require('./winBridge');
 
-function buildLoginAndFillSteps({ username, password, noPeserta, afterLoginMs }) {
+function buildLoginAndFillSteps({
+  username,
+  password,
+  noPeserta,
+  afterLoginMs,
+  loginClickRatioX,
+  loginClickRatioY,
+}) {
   const steps = [];
 
   if (username || password) {
@@ -9,6 +16,8 @@ function buildLoginAndFillSteps({ username, password, noPeserta, afterLoginMs })
       action: 'smartLogin',
       username: username || '',
       password: password || '',
+      loginClickRatioX: loginClickRatioX || 0,
+      loginClickRatioY: loginClickRatioY || 0,
     });
   }
 
@@ -56,6 +65,8 @@ class MacroRunner {
     launchDelayMs,
     afterLoginMs,
     noPeserta,
+    loginClickRatioX,
+    loginClickRatioY,
   }) {
     this._acquireLock(`${appType}:${noPeserta}`);
     const cfg = this.configManager.get();
@@ -83,6 +94,8 @@ class MacroRunner {
           password: cfg.password,
           noPeserta,
           afterLoginMs,
+          loginClickRatioX,
+          loginClickRatioY,
         }),
       ];
 
@@ -137,6 +150,9 @@ class MacroRunner {
       launchDelayMs: cfg.delays.fristaLaunchMs,
       afterLoginMs: cfg.delays.fristaAfterLoginMs,
       noPeserta,
+      // Posisi tengah tombol Login hijau pada jendela Login Frista 3.0.2
+      loginClickRatioX: 0.5,
+      loginClickRatioY: 0.755,
     });
   }
 

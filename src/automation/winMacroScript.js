@@ -10,9 +10,21 @@ Add-Type -AssemblyName UIAutomationTypes
 
 Add-Type @"
 using System;
+using System.Text;
 using System.Runtime.InteropServices;
 
+[StructLayout(LayoutKind.Sequential)]
+public struct WIN_RECT {
+    public int Left;
+    public int Top;
+    public int Right;
+    public int Bottom;
+}
+
 public static class WinMacroNative {
+    [DllImport("user32.dll")]
+    public static extern bool SetProcessDPIAware();
+
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool BlockInput(bool fBlockIt);
 
@@ -33,6 +45,19 @@ public static class WinMacroNative {
 
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out WIN_RECT lpRect);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+    public static string GetTitle(IntPtr hWnd) {
+        if (hWnd == IntPtr.Zero || !IsWindow(hWnd)) return "";
+        StringBuilder sb = new StringBuilder(256);
+        GetWindowText(hWnd, sb, sb.Capacity);
+        return sb.ToString();
+    }
 
     [DllImport("user32.dll")]
     public static extern IntPtr GetForegroundWindow();
@@ -351,6 +376,7 @@ $details = New-Object System.Collections.Generic.List[string]
 $inputBlocked = $false
 
 try {
+    [WinMacroNative]::SetProcessDPIAware() | Out-Null
     $payloadB64 = $env:AUTOBIOMETRIK_PAYLOAD_B64
     if ([string]::IsNullOrWhiteSpace($payloadB64)) {
         throw "Payload makro kosong (AUTOBIOMETRIK_PAYLOAD_B64 tidak diset)."
@@ -460,13 +486,27 @@ try {
                         # Coba klik tombol Login via UIA terlebih dahulu jika ada
                         $clicked = Click-LoginButton -Handle $hwnd -PasswordBottomY 0 -DetailsList $details
                         if (-not $clicked) {
-                            # Kirim TAB untuk pindah fokus dari Password ke tombol Login (Frista PyQt5), lalu SPACE & ENTER
-                            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
-                            Start-Sleep -Milliseconds 150
-                            [System.Windows.Forms.SendKeys]::SendWait(' ')
-                            Start-Sleep -Milliseconds 120
-                            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-                            $details.Add("login_kb_tab_space_enter")
+                            # Jika ada koordinat relatif tombol Login (misal Frista 3.0.2: X=0.50, Y=0.755), klik langsung tombolnya
+                            $ratioX = if ($step.loginClickRatioX) { [double]$step.loginClickRatioX } else { 0.0 }
+                            $ratioY = if ($step.loginClickRatioY) { [double]$step.loginClickRatioY } else { 0.0 }
+                            $rect = New-Object WIN_RECT
+                            if ($ratioX -gt 0 -and $ratioY -gt 0 -and $hwnd -ne [IntPtr]::Zero -and [WinMacroNative]::GetWindowRect($hwnd, [ref]$rect)) {
+                                $w = $rect.Right - $rect.Left
+                                $h = $rect.Bottom - $rect.Top
+                                $cx = [int]($rect.Left + ($w * $ratioX))
+                                $cy = [int]($rect.Top + ($h * $ratioY))
+                                [WinMacroNative]::ForceForeground($hwnd) | Out-Null
+                                Start-Sleep -Milliseconds 100
+                                [WinMacroNative]::LeftClick($cx, $cy)
+                                $details.Add("login_rect_click=($cx,$cy)")
+                            } else {
+                                [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+                                Start-Sleep -Milliseconds 150
+                                [System.Windows.Forms.SendKeys]::SendWait(' ')
+                                Start-Sleep -Milliseconds 120
+                                [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                                $details.Add("login_kb_tab_space_enter")
+                            }
                         }
                     }
                 } finally {
@@ -489,6 +529,11 @@ try {
                 while ((Get-Date) -lt $deadline) {
                     $freshHwnd = Find-TargetWindow -TargetPid $targetPid -ProcessName $processName -TitlePattern $titlePattern -TimeoutMs 1000
                     if ($freshHwnd -ne [IntPtr]::Zero) { $hwnd = $freshHwnd }
+                    $winTitle = [WinMacroNative]::GetTitle($hwnd)
+                    if ($winTitle -match '(?i)login\s+frista') {
+                        Start-Sleep -Milliseconds 300
+                        continue
+                    }
                     $edits = @(Get-VisibleEdits -Handle $hwnd)
 
                     if ($edits.Count -ge 1) {
@@ -502,6 +547,14 @@ try {
                         break
                     }
                     Start-Sleep -Milliseconds 300
+                }
+
+                # Cek ulang judul jendela agar tidak mengetik NOKA jika masih di jendela Login Frista
+                $finalTitle = [WinMacroNative]::GetTitle($hwnd)
+                if ($finalTitle -match '(?i)login\s+frista') {
+                    $warnings.Add("Masih berada di jendela Login Frista setelah $waitAfterLoginMs ms (cek username/password atau koneksi BPJS). Pengisian NOKA dibatalkan.")
+                    $details.Add("noka_skipped_login_title")
+                    continue
                 }
 
                 # Cek ulang sekali lagi agar tidak menimpa username bila login gagal
