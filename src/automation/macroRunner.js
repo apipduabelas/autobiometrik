@@ -75,9 +75,9 @@ class MacroRunner {
         `Aplikasi ${appType} dijalankan (PID: ${launched.pid}, exe: ${launched.exeName})`
       );
 
-      // Tunggu awal agar jendela aplikasi sempat muncul sebelum UIAutomation mencari elemennya
+      // Find-TargetWindow sudah menunggu jendela muncul, jadi cukup jeda singkat 300ms agar form siap
       const steps = [
-        { action: 'wait', ms: launchDelayMs },
+        { action: 'wait', ms: 300 },
         ...buildLoginAndFillSteps({
           username: cfg.username,
           password: cfg.password,

@@ -424,11 +424,17 @@ try {
                         # Klik tombol Login secara fisik berdasarkan posisi UIA
                         $clicked = Click-LoginButton -Handle $hwnd -PasswordBottomY $edits[1].Bottom -DetailsList $details
                         if (-not $clicked) {
-                            # Fallback: klik kolom password lalu kirim ENTER
+                            # Fallback: klik kolom password -> ENTER -> lalu TAB + SPACE/ENTER (untuk Frista PyQt5)
                             [WinMacroNative]::LeftClick($edits[1].CenterX, $edits[1].CenterY)
                             Start-Sleep -Milliseconds 100
                             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-                            $details.Add("login_enter_fallback")
+                            Start-Sleep -Milliseconds 250
+                            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+                            Start-Sleep -Milliseconds 120
+                            [System.Windows.Forms.SendKeys]::SendWait(' ')
+                            Start-Sleep -Milliseconds 80
+                            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                            $details.Add("login_tab_enter_fallback")
                         }
                     } else {
                         $details.Add("login_keyboard_fallback_edits=$($edits.Count)")
@@ -450,7 +456,18 @@ try {
                             [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $p))
                             Start-Sleep -Milliseconds $intervalMs
                         }
-                        [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+
+                        # Coba klik tombol Login via UIA terlebih dahulu jika ada
+                        $clicked = Click-LoginButton -Handle $hwnd -PasswordBottomY 0 -DetailsList $details
+                        if (-not $clicked) {
+                            # Kirim TAB untuk pindah fokus dari Password ke tombol Login (Frista PyQt5), lalu SPACE & ENTER
+                            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+                            Start-Sleep -Milliseconds 150
+                            [System.Windows.Forms.SendKeys]::SendWait(' ')
+                            Start-Sleep -Milliseconds 120
+                            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                            $details.Add("login_kb_tab_space_enter")
+                        }
                     }
                 } finally {
                     if ($inputBlocked) {
