@@ -47,18 +47,18 @@
 }
 
 :root {
-  --bg: #faf5e8;
-  --bg-pattern: #efe6d0;
-  --surface: #ffffff;
-  --surface-alt: #fffdf7;
-  --ink: #18181b;
-  --muted: #52525b;
-  --border: #18181b;
+  --bg: #f6f1e6;
+  --surface: #e6dcc8;
+  --surface-sidebar: #ede4d2;
+  --surface-input: #ffffff;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --border: #27272a;
 
   /* Palet warna khas Saweria (Neobrutalism) */
   --yellow: #faae2b;
   --yellow-hover: #f59e0b;
-  --yellow-soft: #fef3c7;
+  --yellow-soft: #fde68a;
   --teal: #5eead4;
   --teal-deep: #0f766e;
   --green: #4ade80;
@@ -71,9 +71,9 @@
 
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow: 4px 4px 0px #18181b;
-  --shadow-sm: 3px 3px 0px #18181b;
-  --shadow-press: 1px 1px 0px #18181b;
+  --shadow: 4px 4px 0px #27272a;
+  --shadow-sm: 3px 3px 0px #27272a;
+  --shadow-press: 1px 1px 0px #27272a;
 }
 
 * {
@@ -85,8 +85,6 @@
 body {
   font-family: 'IBM Plex Mono', Consolas, monospace;
   background-color: var(--bg);
-  background-image: radial-gradient(var(--bg-pattern) 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
   color: var(--ink);
   font-size: 13px;
   line-height: 1.55;
@@ -108,8 +106,8 @@ textarea {
 /* SIDEBAR */
 .sidebar {
   width: 236px;
-  background: var(--surface);
-  border-right: 2.5px solid var(--border);
+  background: var(--surface-sidebar);
+  border-right: 2px solid var(--border);
   display: flex;
   flex-direction: column;
   padding: 20px 16px;
@@ -121,7 +119,7 @@ textarea {
   gap: 12px;
   margin-bottom: 24px;
   padding-bottom: 16px;
-  border-bottom: 2px dashed #d4d4d8;
+  border-bottom: 1.5px dashed #a8a29e;
 }
 
 .brand-icon {
@@ -164,7 +162,7 @@ textarea {
 }
 
 .nav-btn {
-  background: var(--surface-alt);
+  background: var(--surface-input);
   border: 2px solid var(--border);
   box-shadow: var(--shadow-sm);
   color: var(--ink);
@@ -172,7 +170,7 @@ textarea {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
 }
@@ -287,23 +285,23 @@ textarea {
 
 .card {
   background: var(--surface);
-  border: 2.5px solid var(--border);
+  border: 2px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 18px;
+  padding: 20px;
 }
 
 /* Warna aksen Saweria pada 3 kartu status di Dashboard */
 .cards-grid .card:nth-child(1) {
-  background: #fef3c7;
+  background: #fde68a;
 }
 
 .cards-grid .card:nth-child(2) {
-  background: #ccfbf1;
+  background: #99f6e4;
 }
 
 .cards-grid .card:nth-child(3) {
-  background: #e0f2fe;
+  background: #bae6fd;
 }
 
 .panel {
@@ -370,11 +368,10 @@ textarea {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  background: var(--bg);
-  border: 2px solid var(--border);
+  background: var(--surface-input);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 10px 14px;
-  box-shadow: 2px 2px 0px var(--border);
 }
 
 .endpoint-item code {
@@ -397,27 +394,27 @@ input[type='text'],
 input[type='password'],
 input[type='number'] {
   width: 100%;
-  background: var(--surface);
-  border: 2px solid var(--border);
+  background: var(--surface-input);
+  border: 1.5px solid var(--border);
   color: var(--ink);
   border-radius: var(--radius-sm);
   padding: 9px 12px;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   outline: none;
-  box-shadow: 2px 2px 0px var(--border);
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 input[type='text']::placeholder,
 input[type='password']::placeholder,
 input[type='number']::placeholder {
   color: #a1a1aa;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 input:focus {
-  background: #fefce8;
+  background: #fffbeb;
+  box-shadow: 0 0 0 2px var(--yellow);
 }
 
 .form-group {
@@ -468,11 +465,11 @@ input:focus {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  background: var(--bg);
-  border: 2px solid var(--border);
+  background: var(--surface-input);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 9px 12px;
 }
