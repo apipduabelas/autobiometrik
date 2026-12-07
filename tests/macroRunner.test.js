@@ -7,17 +7,21 @@ const { MacroRunner, buildLoginAndFillSteps } = require('../src/automation/macro
 const { ConfigManager } = require('../src/main/config');
 const { Logger } = require('../src/server/logger');
 
-test('buildLoginAndFillSteps membangun urutan login dan isi NOKA dengan benar', () => {
+test('buildLoginAndFillSteps membangun urutan smartLogin dan smartFillNoka dengan benar', () => {
   const steps = buildLoginAndFillSteps({
     username: 'user_bpjs',
     password: 'pass+123{!}',
     noPeserta: '0001234567890',
     afterLoginMs: 2000,
-    keyIntervalMs: 100,
   });
 
-  const typedTexts = steps.filter((s) => s.action === 'type').map((s) => s.text);
-  assert.deepEqual(typedTexts, ['user_bpjs', 'pass+123{!}', '0001234567890']);
+  assert.equal(steps[0].action, 'smartLogin');
+  assert.equal(steps[0].username, 'user_bpjs');
+  assert.equal(steps[0].password, 'pass+123{!}');
+  assert.equal(steps[1].action, 'wait');
+  assert.equal(steps[1].ms, 2000);
+  assert.equal(steps[2].action, 'smartFillNoka');
+  assert.equal(steps[2].noPeserta, '0001234567890');
 });
 
 test('MacroRunner mencegah dua makro berjalan bersamaan (BUSY lock)', async () => {

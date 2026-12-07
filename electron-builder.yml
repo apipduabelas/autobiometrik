@@ -10,10 +10,6 @@ files:
   - assets/**/*
   - package.json
 
-extraResources:
-  - from: scripts/win-macro.ps1
-    to: scripts/win-macro.ps1
-
 win:
   signAndEditExecutable: false
   target:
