@@ -286,7 +286,7 @@ textarea {
 /* CARDS */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin-bottom: 18px;
 }
@@ -379,18 +379,22 @@ textarea {
 
 .quick-test-actions {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 12px;
 }
 
 .action-pair {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
 }
 
 .action-pair .btn {
   width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  font-size: 12.5px;
   justify-content: center;
 }
 
