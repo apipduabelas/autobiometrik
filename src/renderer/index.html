@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>AutoBiometrik Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">AB</div>
+        <div>
+          <h1>AutoBiometrik</h1>
+          <span class="subtitle">BPJS Frista &amp; Fingerprint</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="settings">Pengaturan</button>
+        <button class="nav-btn" data-tab="logs">Log Aktivitas</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="sidebarServerStatus">
+          <span class="dot offline"></span>
+          <span>Memuat status...</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- TAB: DASHBOARD -->
+      <section class="tab-panel active" id="tab-dashboard">
+        <div class="page-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p class="muted">Pantau layanan API lokal dan uji coba otomatisasi biometrik.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnRefreshStatus">Refresh</button>
+            <button class="btn btn-primary" id="btnRestartServer">Restart API</button>
+          </div>
+        </div>
+
+        <div class="cards-grid">
+          <div class="card">
+            <div class="card-label">Status API Server</div>
+            <div class="card-value" id="dashServerState">-</div>
+            <div class="card-sub" id="dashServerUrl">http://127.0.0.1:5000</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Frista (Face Recognition)</div>
+            <div class="card-value" id="dashFristaState">-</div>
+            <div class="card-sub" id="dashFristaPathCheck">-</div>
+          </div>
+          <div class="card">
+            <div class="card-label">Fingerprint (Sidik Jari)</div>
+            <div class="card-value" id="dashFingerState">-</div>
+            <div class="card-sub" id="dashFingerPathCheck">-</div>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h3>Uji Coba Cepat (Quick Test)</h3>
+          <p class="muted small">Masukkan nomor kartu BPJS (NOKA) untuk menguji makro secara langsung.</p>
+          <div class="test-row">
+            <input type="text" id="testNoka" placeholder="Contoh: 0001234567890" />
+            <button class="btn btn-primary" id="btnTestFrista">Jalankan Frista</button>
+            <button class="btn btn-primary" id="btnTestFinger">Jalankan Fingerprint</button>
+            <button class="btn btn-danger-outline" id="btnStopFrista">Stop Frista</button>
+            <button class="btn btn-danger-outline" id="btnStopFinger">Stop Finger</button>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h3>Daftar Endpoint API Integrasi SIMRS / APM</h3>
+          <div class="endpoint-list" id="endpointList"></div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="page-header">
+          <div>
+            <h2>Pengaturan</h2>
+            <p class="muted">Konfigurasi path aplikasi BPJS, akun login, port API, dan timing makro.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnOpenConfigDir">Buka Folder Config</button>
+          </div>
+        </div>
+
+        <form id="settingsForm" class="settings-form">
+          <div class="card panel">
+            <h3>Path Aplikasi Biometrik</h3>
+            <div class="form-group">
+              <label for="cfgPathFrista">Path Frista (<code>frista.exe</code>) <span class="badge" id="badgeFristaExists"></span></label>
+              <div class="input-row">
+                <input type="text" id="cfgPathFrista" placeholder="C:\frista\frista.exe" />
+                <button type="button" class="btn btn-secondary" id="btnBrowseFrista">Browse...</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="cfgPathFinger">Path Fingerprint (<code>After.exe</code>) <span class="badge" id="badgeFingerExists"></span></label>
+              <div class="input-row">
+                <input type="text" id="cfgPathFinger" placeholder="C:\Program Files (x86)\BPJS Kesehatan\Aplikasi Sidik Jari BPJS Kesehatan\After.exe" />
+                <button type="button" class="btn btn-secondary" id="btnBrowseFinger">Browse...</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h3>Kredensial Login BPJS</h3>
+            <div class="two-col">
+              <div class="form-group">
+                <label for="cfgUsername">Username</label>
+                <input type="text" id="cfgUsername" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="cfgPassword">Password</label>
+                <div class="input-row">
+                  <input type="password" id="cfgPassword" autocomplete="off" />
+                  <button type="button" class="btn btn-secondary" id="btnTogglePassword">Lihat</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h3>Server API &amp; Perilaku Aplikasi</h3>
+            <div class="two-col">
+              <div class="form-group">
+                <label for="cfgHost">Host Bind</label>
+                <input type="text" id="cfgHost" placeholder="127.0.0.1" />
+              </div>
+              <div class="form-group">
+                <label for="cfgPort">Port API</label>
+                <input type="number" id="cfgPort" min="1024" max="65535" />
+              </div>
+            </div>
+            <div class="checkbox-grid">
+              <label class="checkbox-item">
+                <input type="checkbox" id="cfgBlockInput" />
+                <span>Blokir input mouse/keyboard saat makro berjalan (butuh Run as Admin)</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="cfgAutoStart" />
+                <span>Jalankan otomatis saat Windows menyala</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="cfgMinimizeToTray" />
+                <span>Sembunyikan ke System Tray saat jendela ditutup</span>
+              </label>
+              <label class="checkbox-item">
+                <input type="checkbox" id="cfgStartMinimized" />
+                <span>Mulai tersembunyi di System Tray</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card panel">
+            <h3>Pengaturan Timing / Delay Makro (milidetik)</h3>
+            <div class="three-col">
+              <div class="form-group">
+                <label for="cfgFristaLaunchMs">Tunggu Buka Frista (ms)</label>
+                <input type="number" id="cfgFristaLaunchMs" min="500" max="30000" step="100" />
+              </div>
+              <div class="form-group">
+                <label for="cfgFristaAfterLoginMs">Tunggu Login Frista (ms)</label>
+                <input type="number" id="cfgFristaAfterLoginMs" min="500" max="30000" step="100" />
+              </div>
+              <div class="form-group">
+                <label for="cfgFingerLaunchMs">Tunggu Buka Finger (ms)</label>
+                <input type="number" id="cfgFingerLaunchMs" min="500" max="30000" step="100" />
+              </div>
+              <div class="form-group">
+                <label for="cfgFingerAfterLoginMs">Tunggu Login Finger (ms)</label>
+                <input type="number" id="cfgFingerAfterLoginMs" min="500" max="30000" step="100" />
+              </div>
+              <div class="form-group">
+                <label for="cfgKeyIntervalMs">Jeda Antar Tombol (ms)</label>
+                <input type="number" id="cfgKeyIntervalMs" min="30" max="2000" step="10" />
+              </div>
+              <div class="form-group">
+                <label for="cfgMacroTimeoutMs">Batas Waktu Makro (ms)</label>
+                <input type="number" id="cfgMacroTimeoutMs" min="5000" max="60000" step="500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <span class="muted small" id="configPathLabel"></span>
+            <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB: LOGS -->
+      <section class="tab-panel" id="tab-logs">
+        <div class="page-header">
+          <div>
+            <h2>Log Aktivitas</h2>
+            <p class="muted">Pantau permintaan API dan proses eksekusi makro secara real-time.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnCopyLogs">Salin Log</button>
+            <button class="btn btn-danger-outline" id="btnClearLogs">Bersihkan</button>
+          </div>
+        </div>
+
+        <div class="card log-container" id="logContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
