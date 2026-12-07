@@ -10,15 +10,13 @@ function buildLoginAndFillSteps({ username, password, noPeserta, afterLoginMs })
       username: username || '',
       password: password || '',
     });
-    steps.push({
-      action: 'wait',
-      ms: afterLoginMs || 2500,
-    });
   }
 
   steps.push({
     action: 'smartFillNoka',
     noPeserta: String(noPeserta || ''),
+    loginUsername: username || '',
+    waitMs: afterLoginMs || 4000,
   });
 
   return steps;

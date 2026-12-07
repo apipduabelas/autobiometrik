@@ -18,10 +18,10 @@ test('buildLoginAndFillSteps membangun urutan smartLogin dan smartFillNoka denga
   assert.equal(steps[0].action, 'smartLogin');
   assert.equal(steps[0].username, 'user_bpjs');
   assert.equal(steps[0].password, 'pass+123{!}');
-  assert.equal(steps[1].action, 'wait');
-  assert.equal(steps[1].ms, 2000);
-  assert.equal(steps[2].action, 'smartFillNoka');
-  assert.equal(steps[2].noPeserta, '0001234567890');
+  assert.equal(steps[1].action, 'smartFillNoka');
+  assert.equal(steps[1].noPeserta, '0001234567890');
+  assert.equal(steps[1].loginUsername, 'user_bpjs');
+  assert.equal(steps[1].waitMs, 2000);
 });
 
 test('MacroRunner mencegah dua makro berjalan bersamaan (BUSY lock)', async () => {

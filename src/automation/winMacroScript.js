@@ -1,5 +1,5 @@
 // Embedded PowerShell + .NET Win32 & UIAutomation macro script.
-// Passed via stdin to powershell.exe so it never depends on an external .ps1 file on disk.
+// Written to a temporary .ps1 file at runtime and cleaned up immediately.
 
 const WIN_MACRO_PS1 = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -54,7 +54,9 @@ public static class WinMacroNative {
 
     public static void LeftClick(int x, int y) {
         SetCursorPos(x, y);
+        System.Threading.Thread.Sleep(50);
         mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero); // MOUSEEVENTF_LEFTDOWN
+        System.Threading.Thread.Sleep(40);
         mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero); // MOUSEEVENTF_LEFTUP
     }
 
@@ -126,7 +128,6 @@ function Find-TargetWindow {
     )
     $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
     while ((Get-Date) -lt $deadline) {
-        # 1. Cek semua proses dengan ProcessName yang cocok (penting untuk PyInstaller/multi-process seperti Frista)
         if (-not [string]::IsNullOrWhiteSpace($ProcessName)) {
             $procs = Get-Process -Name $ProcessName -ErrorAction SilentlyContinue
             foreach ($p in $procs) {
@@ -136,7 +137,6 @@ function Find-TargetWindow {
             }
         }
 
-        # 2. Cek berdasarkan PID awal
         if ($TargetPid -gt 0) {
             try {
                 $p = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
@@ -146,7 +146,6 @@ function Find-TargetWindow {
             } catch {}
         }
 
-        # 3. Fallback berdasarkan judul jendela (jika nama proses child berbeda)
         if (-not [string]::IsNullOrWhiteSpace($TitlePattern)) {
             $byTitle = Get-Process -ErrorAction SilentlyContinue | Where-Object {
                 $_.MainWindowHandle -ne [IntPtr]::Zero -and
@@ -161,6 +160,17 @@ function Find-TargetWindow {
         Start-Sleep -Milliseconds 200
     }
     return [IntPtr]::Zero
+}
+
+function Get-EditText {
+    param($Element)
+    try {
+        $vp = $null
+        if ($Element.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
+            return [string]$vp.Current.Value
+        }
+    } catch {}
+    return ''
 }
 
 function Get-VisibleEdits {
@@ -192,11 +202,57 @@ function Get-VisibleEdits {
                     $list += [PSCustomObject]@{
                         Element = $el
                         Top = [double]$rect.Top
+                        Bottom = [double]$rect.Bottom
                         Left = [double]$rect.Left
                         CenterX = [int]($rect.Left + ($rect.Width / 2))
                         CenterY = [int]($rect.Top + ($rect.Height / 2))
                         Name = [string]$el.Current.Name
                         AutomationId = [string]$el.Current.AutomationId
+                    }
+                }
+            } catch {}
+        }
+    } catch {}
+
+    return @($list | Sort-Object Top, Left)
+}
+
+function Get-VisibleButtons {
+    param([IntPtr]$Handle)
+    $list = @()
+    if ($Handle -eq [IntPtr]::Zero -or -not [WinMacroNative]::IsWindow($Handle)) {
+        return $list
+    }
+    try {
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
+        if (-not $root) { return $list }
+
+        $condBtn = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+            [System.Windows.Automation.ControlType]::Button
+        )
+        $condEnabled = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::IsEnabledProperty,
+            $true
+        )
+        $cond = New-Object System.Windows.Automation.AndCondition($condBtn, $condEnabled)
+        $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+
+        for ($i = 0; $i -lt $found.Count; $i++) {
+            $btn = $found.Item($i)
+            try {
+                $rect = $btn.Current.BoundingRectangle
+                if (-not $btn.Current.IsOffscreen -and $rect.Width -gt 15 -and $rect.Height -gt 10) {
+                    $list += [PSCustomObject]@{
+                        Element = $btn
+                        Top = [double]$rect.Top
+                        Left = [double]$rect.Left
+                        Width = [double]$rect.Width
+                        Height = [double]$rect.Height
+                        CenterX = [int]($rect.Left + ($rect.Width / 2))
+                        CenterY = [int]($rect.Top + ($rect.Height / 2))
+                        Name = [string]$btn.Current.Name
+                        AutomationId = [string]$btn.Current.AutomationId
                     }
                 }
             } catch {}
@@ -244,43 +300,49 @@ function Set-EditValue {
     return $usedValuePattern
 }
 
-function Invoke-LoginButton {
-    param([IntPtr]$Handle)
-    if ($Handle -eq [IntPtr]::Zero -or -not [WinMacroNative]::IsWindow($Handle)) {
-        return $false
+function Click-LoginButton {
+    param(
+        [IntPtr]$Handle,
+        [double]$PasswordBottomY,
+        $DetailsList
+    )
+    $buttons = @(Get-VisibleButtons -Handle $Handle)
+    $btnNames = @($buttons | ForEach-Object { if ($_.Name) { $_.Name } else { $_.AutomationId } })
+    if ($btnNames.Count -gt 0) {
+        $DetailsList.Add("buttons=[$($btnNames -join '|')]")
     }
-    try {
-        $root = [System.Windows.Automation.AutomationElement]::FromHandle($Handle)
-        if (-not $root) { return $false }
 
-        $condBtn = New-Object System.Windows.Automation.PropertyCondition(
-            [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-            [System.Windows.Automation.ControlType]::Button
-        )
-        $condEnabled = New-Object System.Windows.Automation.PropertyCondition(
-            [System.Windows.Automation.AutomationElement]::IsEnabledProperty,
-            $true
-        )
-        $cond = New-Object System.Windows.Automation.AndCondition($condBtn, $condEnabled)
-        $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    # Abaikan tombol kontrol jendela (Minimize/Maximize/Close/Batal/Exit)
+    $candidates = @($buttons | Where-Object {
+        $n = ($_.Name + ' ' + $_.AutomationId)
+        $n -notmatch '(?i)(minimize|maximize|restore|close|tutup|batal|cancel|keluar|exit|system)'
+    })
 
-        for ($i = 0; $i -lt $found.Count; $i++) {
-            $btn = $found.Item($i)
-            $btnName = [string]$btn.Current.Name
-            if ($btnName -match '(?i)(login|masuk|sign\s*in|submit|ok)') {
-                $ip = $null
-                if ($btn.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$ip)) {
-                    $ip.Invoke()
-                    return $true
-                }
-                $rect = $btn.Current.BoundingRectangle
-                if ($rect.Width -gt 5 -and $rect.Height -gt 5) {
-                    [WinMacroNative]::LeftClick([int]($rect.Left + $rect.Width / 2), [int]($rect.Top + $rect.Height / 2))
-                    return $true
-                }
-            }
-        }
-    } catch {}
+    # Prioritas 1: tombol dengan nama/id cocok Login/Masuk/Sign/Submit/OK
+    $targetBtn = $candidates | Where-Object {
+        ($_.Name -match '(?i)(login|masuk|sign\s*in|submit|verif|ok)') -or
+        ($_.AutomationId -match '(?i)(login|masuk|submit|btnlogin|btnmasuk)')
+    } | Select-Object -First 1
+
+    # Prioritas 2: tombol pertama di bawah kolom password
+    if (-not $targetBtn -and $PasswordBottomY -gt 0) {
+        $targetBtn = $candidates | Where-Object { $_.Top -ge ($PasswordBottomY - 5) } | Select-Object -First 1
+    }
+
+    # Prioritas 3: tombol terakhir yang bukan tombol jendela
+    if (-not $targetBtn -and $candidates.Count -gt 0) {
+        $targetBtn = $candidates[$candidates.Count - 1]
+    }
+
+    if ($targetBtn) {
+        [WinMacroNative]::ForceForeground($Handle) | Out-Null
+        Start-Sleep -Milliseconds 100
+        # Klik fisik di titik tengah tombol (paling andal untuk PyQt5/Frista & WinForms/After.exe)
+        [WinMacroNative]::LeftClick($targetBtn.CenterX, $targetBtn.CenterY)
+        $DetailsList.Add("login_btn_clicked=$($targetBtn.Name)")
+        return $true
+    }
+
     return $false
 }
 
@@ -312,15 +374,6 @@ try {
         $details.Add("window_detected")
     }
 
-    if ($shouldBlock) {
-        $okBlock = [WinMacroNative]::BlockInput($true)
-        if ($okBlock) {
-            $inputBlocked = $true
-        } else {
-            $warnings.Add("BlockInput tidak aktif (butuh hak akses Administrator). Makro tetap berjalan tanpa blokir input.")
-        }
-    }
-
     foreach ($step in $payload.steps) {
         $action = [string]$step.action
         switch ($action) {
@@ -345,81 +398,146 @@ try {
                     Start-Sleep -Milliseconds 250
                 }
 
-                $u = [string]$step.username
-                $p = [string]$step.password
-                $edits = @(Get-VisibleEdits -Handle $hwnd)
-
-                if ($edits.Count -ge 2) {
-                    $details.Add("login_uia_edits=$($edits.Count)")
-                    if (-not [string]::IsNullOrEmpty($u)) {
-                        Set-EditValue -EditInfo $edits[0] -Text $u -IntervalMs $intervalMs | Out-Null
-                    }
-                    if (-not [string]::IsNullOrEmpty($p)) {
-                        Set-EditValue -EditInfo $edits[1] -Text $p -IntervalMs $intervalMs | Out-Null
-                    }
-                    Start-Sleep -Milliseconds $intervalMs
-                    $clicked = Invoke-LoginButton -Handle $hwnd
-                    if ($clicked) {
-                        $details.Add("login_button_invoked")
+                if ($shouldBlock -and -not $inputBlocked) {
+                    if ([WinMacroNative]::BlockInput($true)) {
+                        $inputBlocked = $true
                     } else {
+                        $warnings.Add("BlockInput tidak aktif (butuh hak akses Administrator). Makro tetap berjalan tanpa blokir input.")
+                    }
+                }
+
+                try {
+                    $u = [string]$step.username
+                    $p = [string]$step.password
+                    $edits = @(Get-VisibleEdits -Handle $hwnd)
+
+                    if ($edits.Count -ge 2) {
+                        $details.Add("login_uia_edits=$($edits.Count)")
+                        if (-not [string]::IsNullOrEmpty($u)) {
+                            Set-EditValue -EditInfo $edits[0] -Text $u -IntervalMs $intervalMs | Out-Null
+                        }
+                        if (-not [string]::IsNullOrEmpty($p)) {
+                            Set-EditValue -EditInfo $edits[1] -Text $p -IntervalMs $intervalMs | Out-Null
+                        }
+                        Start-Sleep -Milliseconds ([Math]::Max($intervalMs, 150))
+
+                        # Klik tombol Login secara fisik berdasarkan posisi UIA
+                        $clicked = Click-LoginButton -Handle $hwnd -PasswordBottomY $edits[1].Bottom -DetailsList $details
+                        if (-not $clicked) {
+                            # Fallback: klik kolom password lalu kirim ENTER
+                            [WinMacroNative]::LeftClick($edits[1].CenterX, $edits[1].CenterY)
+                            Start-Sleep -Milliseconds 100
+                            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                            $details.Add("login_enter_fallback")
+                        }
+                    } else {
+                        $details.Add("login_keyboard_fallback_edits=$($edits.Count)")
+                        if ($edits.Count -eq 1) {
+                            [WinMacroNative]::LeftClick($edits[0].CenterX, $edits[0].CenterY)
+                            Start-Sleep -Milliseconds 100
+                        }
+                        if (-not [string]::IsNullOrEmpty($u)) {
+                            [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
+                            Start-Sleep -Milliseconds $intervalMs
+                            [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $u))
+                            Start-Sleep -Milliseconds $intervalMs
+                            [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+                            Start-Sleep -Milliseconds $intervalMs
+                        }
+                        if (-not [string]::IsNullOrEmpty($p)) {
+                            [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
+                            Start-Sleep -Milliseconds $intervalMs
+                            [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $p))
+                            Start-Sleep -Milliseconds $intervalMs
+                        }
                         [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-                        $details.Add("login_enter_sent")
                     }
-                } else {
-                    $details.Add("login_keyboard_fallback_edits=$($edits.Count)")
-                    if ($edits.Count -eq 1) {
-                        [WinMacroNative]::LeftClick($edits[0].CenterX, $edits[0].CenterY)
-                        Start-Sleep -Milliseconds 100
+                } finally {
+                    if ($inputBlocked) {
+                        [WinMacroNative]::BlockInput($false) | Out-Null
+                        $inputBlocked = $false
                     }
-                    if (-not [string]::IsNullOrEmpty($u)) {
-                        [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
-                        Start-Sleep -Milliseconds $intervalMs
-                        [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $u))
-                        Start-Sleep -Milliseconds $intervalMs
-                        [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
-                        Start-Sleep -Milliseconds $intervalMs
-                    }
-                    if (-not [string]::IsNullOrEmpty($p)) {
-                        [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
-                        Start-Sleep -Milliseconds $intervalMs
-                        [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $p))
-                        Start-Sleep -Milliseconds $intervalMs
-                    }
-                    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
                 }
             }
             'smartFillNoka' {
-                $freshHwnd = Find-TargetWindow -TargetPid $targetPid -ProcessName $processName -TitlePattern $titlePattern -TimeoutMs 6000
-                if ($freshHwnd -ne [IntPtr]::Zero) { $hwnd = $freshHwnd }
-                if ($hwnd -ne [IntPtr]::Zero) {
-                    [WinMacroNative]::ForceForeground($hwnd) | Out-Null
-                    Start-Sleep -Milliseconds 250
+                $noka = [string]$step.noPeserta
+                $loginUser = if ($step.loginUsername) { [string]$step.loginUsername } else { '' }
+                $waitAfterLoginMs = if ($step.waitMs) { [int]$step.waitMs } else { 4000 }
+
+                # Tunggu sampai halaman login berpindah ke halaman utama (polling tiap 300ms)
+                $deadline = (Get-Date).AddMilliseconds([Math]::Max($waitAfterLoginMs, 1500))
+                $readyForNoka = $false
+                $edits = @()
+
+                while ((Get-Date) -lt $deadline) {
+                    $freshHwnd = Find-TargetWindow -TargetPid $targetPid -ProcessName $processName -TitlePattern $titlePattern -TimeoutMs 1000
+                    if ($freshHwnd -ne [IntPtr]::Zero) { $hwnd = $freshHwnd }
+                    $edits = @(Get-VisibleEdits -Handle $hwnd)
+
+                    if ($edits.Count -ge 1) {
+                        $firstVal = Get-EditText -Element $edits[0].Element
+                        # Jika masih di layar login (2 kolom edit & kolom pertama masih berisi username), tunggu
+                        if (-not [string]::IsNullOrEmpty($loginUser) -and $edits.Count -ge 2 -and $firstVal -eq $loginUser) {
+                            Start-Sleep -Milliseconds 300
+                            continue
+                        }
+                        $readyForNoka = $true
+                        break
+                    }
+                    Start-Sleep -Milliseconds 300
                 }
 
-                $noka = [string]$step.noPeserta
-                $edits = @(Get-VisibleEdits -Handle $hwnd)
-
-                if ($edits.Count -ge 1) {
-                    $targetEdit = $edits | Where-Object {
-                        ($_.Name -match '(?i)(kartu|peserta|noka|bpjs|nik|nomor)') -or
-                        ($_.AutomationId -match '(?i)(kartu|peserta|noka|bpjs|nik|nomor)')
-                    } | Select-Object -First 1
-
-                    if (-not $targetEdit) {
-                        $targetEdit = $edits[0]
+                # Cek ulang sekali lagi agar tidak menimpa username bila login gagal
+                if (-not $readyForNoka -and -not [string]::IsNullOrEmpty($loginUser) -and $edits.Count -ge 2) {
+                    $firstVal = Get-EditText -Element $edits[0].Element
+                    if ($firstVal -eq $loginUser) {
+                        $warnings.Add("Masih berada di halaman login setelah $waitAfterLoginMs ms. Pengisian NOKA dibatalkan agar tidak menghapus username.")
+                        $details.Add("noka_skipped_still_on_login")
+                        continue
                     }
+                }
 
-                    $details.Add("noka_uia_edits=$($edits.Count)")
-                    Set-EditValue -EditInfo $targetEdit -Text $noka -IntervalMs $intervalMs | Out-Null
-                    Start-Sleep -Milliseconds $intervalMs
-                    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-                } else {
-                    $details.Add("noka_keyboard_fallback")
-                    [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
-                    Start-Sleep -Milliseconds $intervalMs
-                    [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $noka))
-                    Start-Sleep -Milliseconds $intervalMs
-                    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                if ($hwnd -ne [IntPtr]::Zero) {
+                    [WinMacroNative]::ForceForeground($hwnd) | Out-Null
+                    Start-Sleep -Milliseconds 200
+                }
+
+                if ($shouldBlock -and -not $inputBlocked) {
+                    if ([WinMacroNative]::BlockInput($true)) {
+                        $inputBlocked = $true
+                    }
+                }
+
+                try {
+                    if ($edits.Count -ge 1) {
+                        $targetEdit = $edits | Where-Object {
+                            ($_.Name -match '(?i)(kartu|peserta|noka|bpjs|nik|nomor)') -or
+                            ($_.AutomationId -match '(?i)(kartu|peserta|noka|bpjs|nik|nomor)')
+                        } | Select-Object -First 1
+
+                        if (-not $targetEdit) {
+                            $targetEdit = $edits[0]
+                        }
+
+                        $details.Add("noka_uia_edits=$($edits.Count)")
+                        Set-EditValue -EditInfo $targetEdit -Text $noka -IntervalMs $intervalMs | Out-Null
+                        Start-Sleep -Milliseconds $intervalMs
+                        [WinMacroNative]::LeftClick($targetEdit.CenterX, $targetEdit.CenterY)
+                        Start-Sleep -Milliseconds 80
+                        [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                    } else {
+                        $details.Add("noka_keyboard_fallback")
+                        [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}')
+                        Start-Sleep -Milliseconds $intervalMs
+                        [System.Windows.Forms.SendKeys]::SendWait((Escape-SendKeys -Text $noka))
+                        Start-Sleep -Milliseconds $intervalMs
+                        [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+                    }
+                } finally {
+                    if ($inputBlocked) {
+                        [WinMacroNative]::BlockInput($false) | Out-Null
+                        $inputBlocked = $false
+                    }
                 }
             }
             'type' {
@@ -443,7 +561,7 @@ try {
     $result = @{
         ok = $true
         windowFound = ($hwnd -ne [IntPtr]::Zero)
-        inputBlocked = $inputBlocked
+        inputBlocked = $shouldBlock
         details = @($details)
         warnings = @($warnings)
     }
